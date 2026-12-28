@@ -1,12 +1,11 @@
 /**
  * Invitación de Boda - Agustín & Carla
  * Google Apps Script Backend
- * 
+ *
  * Este script sirve la página HTML y guarda las respuestas RSVP en Google Sheets.
  */
-
 const SHEET_NAME = 'Respuestas RSVP';
-
+const SS_NAME = 'Boda Agustín & Carla - RSVP';
 /**
  * Sirve la página HTML cuando alguien accede a la URL de la web app.
  */
@@ -18,13 +17,32 @@ function doGet() {
 }
 
 /**
- * Recibe los datos del formulario RSVP y los guarda en la hoja de cálculo.
+ * Recibe los datos enviados vía fetch() desde el index.html externo.
  */
 function doPost(e) {
   try {
     const data = JSON.parse(e.postData.contents);
+    const resultado = guardarRespuesta(data);
+
+    return ContentService
+      .createTextOutput(JSON.stringify(resultado))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ result: 'error', message: error.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+/**
+ * Recibe los datos del formulario RSVP y los guarda en la hoja de cálculo.
+ */
+/**
+ * Guarda los datos recibidos desde el formulario HTML
+ */
+function guardarRespuesta(data) {
+  try {
     const sheet = getOrCreateSheet();
-    
     sheet.appendRow([
       new Date(),                          // Timestamp
       data.nombre || '',                   // Nombre
@@ -36,28 +54,35 @@ function doPost(e) {
       data.alergias || '',                 // Alergias / Intolerancias
       data.menuInfantil || 'No',           // Menú Infantil
       data.numMenuInfantil || 0,           // Nº Menús Infantiles
-      data.dressCode || '',                // Dress Code confirmado
       data.comentarios || ''               // Comentarios
     ]);
-    
-    return ContentService
-      .createTextOutput(JSON.stringify({ result: 'ok' }))
-      .setMimeType(ContentService.MimeType.JSON);
-      
+    return { result: 'ok' };
   } catch (error) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ result: 'error', message: error.toString() }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return { result: 'error', message: error.toString() };
   }
 }
-
 /**
- * Obtiene o crea la hoja de cálculo con las cabeceras correctas.
+ * Obtiene o crea la hoja de cálculo usando PropertiesService para guardar el ID.
+ * Esto funciona correctamente tanto desde el editor como desde la web app.
  */
 function getOrCreateSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.create('Boda Agustín & Carla - RSVP');
+  const props = PropertiesService.getScriptProperties();
+  let ssId = props.getProperty('SPREADSHEET_ID');
+  let ss;
+  if (ssId) {
+    try {
+      ss = SpreadsheetApp.openById(ssId);
+    } catch (e) {
+      // El ID guardado ya no es válido, crear uno nuevo
+      ssId = null;
+    }
+  }
+  if (!ssId) {
+    ss = SpreadsheetApp.create(SS_NAME);
+    props.setProperty('SPREADSHEET_ID', ss.getId());
+    Logger.log('Hoja creada: ' + ss.getUrl());
+  }
   let sheet = ss.getSheetByName(SHEET_NAME);
-  
   if (!sheet) {
     sheet = ss.insertSheet(SHEET_NAME);
     const headers = [
@@ -71,7 +96,6 @@ function getOrCreateSheet() {
       'Alergias / Intolerancias',
       'Menú Infantil',
       'Nº Menús Infantiles',
-      'Dress Code',
       'Comentarios'
     ];
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
@@ -80,22 +104,24 @@ function getOrCreateSheet() {
       .setBackground('#d4a574')
       .setFontColor('#ffffff');
     sheet.setFrozenRows(1);
-    
-    // Auto-ajustar columnas
     for (let i = 1; i <= headers.length; i++) {
       sheet.autoResizeColumn(i);
     }
   }
-  
   return sheet;
 }
-
 /**
- * Función de utilidad para crear la hoja de cálculo manualmente si es necesario.
- * Ejecutar desde el editor de Apps Script: Ejecutar > createSpreadsheet
+ * Ejecuta esto UNA VEZ desde el editor (Ejecutar > setup) para:
+ * 1. Crear la hoja de cálculo en tu Drive
+ * 2. Guardar su ID para que doPost() la encuentre siempre
+ *
+ * Después de ejecutarlo, verás la URL en Registros (Ver > Registros de ejecución).
  */
-function createSpreadsheet() {
-  const ss = SpreadsheetApp.create('Boda Agustín & Carla - RSVP');
+function setup() {
+  const props = PropertiesService.getScriptProperties();
+  props.deleteProperty('SPREADSHEET_ID'); // fuerza recreación si ya existía una rota
   const sheet = getOrCreateSheet();
-  Logger.log('Hoja de cálculo creada: ' + ss.getUrl());
+  const ss = sheet.getParent();
+  Logger.log('✅ Hoja lista: ' + ss.getUrl());
+  Logger.log('ID guardado: ' + ss.getId());
 }
