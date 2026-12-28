@@ -2,6 +2,7 @@
 <html lang="es">
 
 <head>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Boda Agustín & Carla — 28 Agosto 2027</title>
@@ -1385,7 +1386,7 @@
         <div class="gift-iban" id="giftPayment">
           <div style="margin-bottom: 1.2rem">
             <div class="gift-iban-label">IBAN</div>
-            <div class="gift-iban-number" id="ibanNumber">ES00 0000 0000 0000 0000 0000</div>
+            <div class="gift-iban-number" id="ibanNumber">ES05 0049 2198 1329 1406 1236</div>
             <button class="gift-copy-btn" onclick="copyIban()">
               📋 Copiar IBAN
             </button>
@@ -1412,8 +1413,9 @@
       <div class="divider divider-long reveal reveal-delay-2"></div>
 
       <div class="story-photo-wrapper reveal reveal-delay-3">
-        <img src="nuestra-historia.jpg" alt="Agustín y Carla en 2016" class="story-photo">
-      </div>
+  <!-- Reemplaza el enlace de abajo por el que acabas de copiar con clic derecho -->
+  <img src="https://i.imgur.com/SBFjzmZ.png" alt="Agustín y Carla en 2016" class="story-photo">
+</div>
       <p class="story-photo-caption reveal">📸 Foto tomada en 2016</p>
 
       <p class="story-text reveal">
@@ -1499,7 +1501,7 @@
     /* ============================================
        FORM SUBMISSION
     ============================================ */
-    const SCRIPT_URL = 'YOUR_GOOGLE_APPS_SCRIPT_URL';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyJdKvVHDcEyBWfg4gElLiGBHUdhnfLWQwyNZpQS1Q1V-W0QJlJH-0usVUHy-2rktWV/exec';
 
     document.getElementById('rsvpForm').addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -1513,6 +1515,10 @@
         return;
       }
 
+      const menuInfantilVal = document.querySelector('input[name="menuInfantil"]:checked')
+        ? document.querySelector('input[name="menuInfantil"]:checked').value
+        : 'No';
+
       const data = {
         nombre: document.getElementById('nombre').value.trim(),
         apellidos: document.getElementById('apellidos').value.trim(),
@@ -1521,8 +1527,8 @@
         numAcompanantes: document.getElementById('numAcompanantes').value,
         nombresAcompanantes: document.getElementById('nombresAcompanantes').value.trim(),
         alergias: document.getElementById('alergias').value.trim(),
-        menuInfantil: document.querySelector('input[name="menuInfantil"]:checked').value,
-        numMenuInfantil: document.getElementById('numMenuInfantil').value,
+        menuInfantil: menuInfantilVal,
+        numMenuInfantil: menuInfantilVal === 'Sí' ? document.getElementById('numMenuInfantil').value : 0,
         comentarios: document.getElementById('comentarios').value.trim()
       };
 
@@ -1530,17 +1536,24 @@
       btn.innerHTML = '<span class="spinner"></span> Enviando...';
 
       try {
-        await fetch(SCRIPT_URL, {
+        const res = await fetch(SCRIPT_URL, {
           method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
           body: JSON.stringify(data)
         });
 
-        form.style.display = 'none';
-        document.getElementById('successMessage').classList.add('show');
+        const response = await res.json();
+
+        if (response.result === 'ok') {
+          form.style.display = 'none';
+          document.getElementById('successMessage').classList.add('show');
+        } else {
+          throw new Error(response.message || 'Error desconocido');
+        }
       } catch (error) {
-        console.error('Error:', error);
+        console.error('Error al enviar RSVP:', error);
         form.style.display = 'none';
         document.getElementById('errorMessage').classList.add('show');
       }
