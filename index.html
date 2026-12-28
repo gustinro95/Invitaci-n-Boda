@@ -1317,26 +1317,6 @@
               placeholder="Indícanos si hay alguna alergia o intolerancia que debamos tener en cuenta (dejar en blanco si no hay)"></textarea>
           </div>
 
-          <!-- Menú Infantil -->
-          <div class="form-group">
-            <label>¿Necesitáis menú infantil?</label>
-            <div class="radio-group">
-              <div class="radio-option">
-                <input type="radio" id="menu-no" name="menuInfantil" value="No" checked>
-                <label for="menu-no">No</label>
-              </div>
-              <div class="radio-option">
-                <input type="radio" id="menu-si" name="menuInfantil" value="Sí">
-                <label for="menu-si">Sí</label>
-              </div>
-            </div>
-            <div class="child-menu-section" id="childMenuSection">
-              <label for="numMenuInfantil" style="margin-top: 0.8rem">¿Cuántos menús infantiles?</label>
-              <input type="number" id="numMenuInfantil" name="numMenuInfantil" min="1" max="10" value="1"
-                style="max-width: 120px;">
-            </div>
-          </div>
-
           <!-- Comentarios -->
           <div class="form-group">
             <label for="comentarios">¿Algo más que contarnos?</label>
@@ -1492,12 +1472,6 @@
       section.classList.toggle('show', parseInt(num) > 0);
     }
 
-    document.querySelectorAll('input[name="menuInfantil"]').forEach(radio => {
-      radio.addEventListener('change', (e) => {
-        document.getElementById('childMenuSection').classList.toggle('show', e.target.value === 'Sí');
-      });
-    });
-
     /* ============================================
        FORM SUBMISSION
     ============================================ */
@@ -1527,8 +1501,6 @@
         numAcompanantes: document.getElementById('numAcompanantes').value,
         nombresAcompanantes: document.getElementById('nombresAcompanantes').value.trim(),
         alergias: document.getElementById('alergias').value.trim(),
-        menuInfantil: menuInfantilVal,
-        numMenuInfantil: menuInfantilVal === 'Sí' ? document.getElementById('numMenuInfantil').value : 0,
         comentarios: document.getElementById('comentarios').value.trim()
       };
 
